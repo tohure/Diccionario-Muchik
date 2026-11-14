@@ -2,6 +2,7 @@ package dev.tohure.muchik_dictionary.feature.dictionary.presentation.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,12 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.tohure.muchik_dictionary.core.design.DarkClay
-import dev.tohure.muchik_dictionary.core.design.LocalEmojiFontFamily
 import dev.tohure.muchik_dictionary.core.design.Ocean
 import dev.tohure.muchik_dictionary.feature.dictionary.domain.model.WordEntry
 import dictionarymuchik.shared.generated.resources.Res
@@ -81,12 +82,23 @@ fun WordListHeader(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun WordListItem(entry: WordEntry, modifier: Modifier = Modifier) {
-    val emojiFont = LocalEmojiFontFamily.current
+fun WordListItem(
+    entry: WordEntry,
+    emojiFont: FontFamily,
+    modifier: Modifier = Modifier,
+) {
+    // Fila y divisor en un solo nodo raíz para que animateItem() los mueva juntos.
+    Column(modifier = modifier.fillMaxWidth()) {
+        WordListRow(entry = entry, emojiFont = emojiFont)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
 
+@Composable
+private fun WordListRow(entry: WordEntry, emojiFont: FontFamily) {
     Row(
         modifier =
-            modifier
+            Modifier
                 .fillMaxWidth()
                 .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,6 +149,4 @@ fun WordListItem(entry: WordEntry, modifier: Modifier = Modifier) {
             maxLines = 2,
         )
     }
-
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

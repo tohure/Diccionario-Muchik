@@ -1,49 +1,42 @@
 package dev.tohure.muchik_dictionary.feature.dictionary.data.repository
 
 import dev.tohure.muchik_dictionary.core.database.DictionaryDao
+import dev.tohure.muchik_dictionary.core.database.WordEntryEntity
 import dev.tohure.muchik_dictionary.core.database.toDomain
-import dev.tohure.muchik_dictionary.core.database.toEntity
 import dev.tohure.muchik_dictionary.feature.dictionary.domain.model.WordEntry
 import dev.tohure.muchik_dictionary.feature.dictionary.domain.repository.DictionaryRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
+// La carga inicial de datos (Supabase o corpus estático) es responsabilidad de SyncRepositoryImpl,
+// que siempre corre antes que cualquier pantalla de lectura (SyncScreen es el startDestination).
 class RoomDictionaryRepositoryImpl(
     private val dao: DictionaryDao,
 ) : DictionaryRepository {
-    private var seeded = false
-
-    private suspend fun ensureSeeded() {
-        if (!seeded && dao.count() == 0L) {
-            dao.insertAll(STATIC_ENTRIES.map { it.toEntity() })
-        }
-        seeded = true
-    }
-
-    override fun observeAll(): Flow<List<WordEntry>> =
-        flow {
-            ensureSeeded()
-            dao.observeAll().collect { emit(it.map { e -> e.toDomain() }) }
-        }
+    override fun observeAll(): Flow<List<WordEntry>> = dao.observeAll().toDomain()
 
     override fun search(query: String): Flow<List<WordEntry>> {
-        if (query.isBlank()) return observeAll()
-        // FTS5 prefix: "term*" por cada token para búsqueda incremental
-        val ftsQuery = query.trim().split(" ").joinToString(" ") { "$it*" }
-        return dao.searchFts(ftsQuery).map { list -> list.map { it.toDomain() } }
+        val ftsQuery = query.toFtsPrefixQuery() ?: return observeAll()
+        return dao.searchFts(ftsQuery).toDomain()
     }
 
-    override fun observeByCategory(category: String): Flow<List<WordEntry>> =
-        dao.observeByCategory(category).map { list -> list.map { it.toDomain() } }
+    override suspend fun getCategoryCounts(): Map<String, Int> =
+        dao.getCategoryCounts().associate { it.category to it.cnt }
 
-    override suspend fun getCategoryCounts(): Map<String, Int> {
-        ensureSeeded()
-        return dao.getCategoryCounts().associate { it.category to it.cnt }
-    }
-
-    override suspend fun count(): Int {
-        ensureSeeded()
-        return dao.count().toInt()
-    }
+    private fun Flow<List<WordEntryEntity>>.toDomain(): Flow<List<WordEntry>> =
+        map { list -> list.map { it.toDomain() } }
 }
+
+/**
+ * Convierte el texto del usuario en una consulta FTS5 de prefijos: `agua fr` → `"agua"* "fr"*`.
+ * Cada token va entre comillas para que caracteres especiales de FTS (`-`, `:`, `(`, `"`, `*`)
+ * o palabras reservadas (`AND`, `OR`, `NOT`) no provoquen errores de sintaxis en SQLite.
+ * Devuelve `null` si no queda ningún token útil.
+ */
+internal fun String.toFtsPrefixQuery(): String? =
+    split(WHITESPACE)
+        .filter { it.isNotEmpty() }
+        .joinToString(" ") { token -> "\"${token.replace("\"", "\"\"")}\"*" }
+        .ifEmpty { null }
+
+private val WHITESPACE = Regex("\\s+")

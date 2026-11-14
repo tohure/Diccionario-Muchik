@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +58,7 @@ fun SyncScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SyncLoadingContent(modifier: Modifier = Modifier) {
     val loadingDesc = stringResource(Res.string.a11y_loading_dictionary)
@@ -78,8 +80,8 @@ private fun SyncLoadingContent(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(32.dp))
-        CircularProgressIndicator(
-            modifier = Modifier.size(40.dp).semantics { contentDescription = loadingDesc },
+        LoadingIndicator(
+            modifier = Modifier.size(56.dp).semantics { contentDescription = loadingDesc },
             color = DarkClay,
         )
         Spacer(Modifier.height(16.dp))

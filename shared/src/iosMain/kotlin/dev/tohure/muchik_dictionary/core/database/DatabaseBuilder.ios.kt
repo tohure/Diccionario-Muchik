@@ -5,14 +5,13 @@ package dev.tohure.muchik_dictionary.core.database
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import dev.tohure.muchik_dictionary.core.di.DATABASE_FILE_NAME
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
-fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
+/** Ruta del directorio Documents de la app; ahí viven la base de datos y el DataStore. */
+internal fun documentDirectoryPath(): String {
     val documentDirectory =
         NSFileManager.defaultManager.URLForDirectory(
             directory = NSDocumentDirectory,
@@ -21,13 +20,8 @@ fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
             create = false,
             error = null,
         )
-    val dbPath = requireNotNull(documentDirectory?.path) + "/muchik.db"
-    return Room.databaseBuilder<AppDatabase>(name = dbPath)
+    return requireNotNull(documentDirectory?.path)
 }
 
-fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
-    builder
-        .fallbackToDestructiveMigration(true)
-        .setDriver(BundledSQLiteDriver())
-        .setQueryCoroutineContext(Dispatchers.IO)
-        .build()
+fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> =
+    Room.databaseBuilder<AppDatabase>(name = "${documentDirectoryPath()}/$DATABASE_FILE_NAME")

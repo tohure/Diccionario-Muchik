@@ -5,32 +5,26 @@ import dev.tohure.muchik_dictionary.feature.dictionary.domain.repository.Diction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-// Implementación en memoria sobre STATIC_ENTRIES. Usada por web (js/wasmJs) y tests.
-// Android, iOS y Desktop usan RoomDictionaryRepositoryImpl vía platformModule.
+// Implementación en memoria sobre STATIC_ENTRIES. Usada por web (wasmJs) y tests.
+// Android, iOS y Desktop usan RoomDictionaryRepositoryImpl vía roomDataModule.
 class DictionaryRepositoryImpl : DictionaryRepository {
-    private val allEntries: List<WordEntry> = STATIC_ENTRIES
+    // Se ordena una sola vez: el corpus estático no cambia en tiempo de ejecución.
+    private val sortedEntries: List<WordEntry> by lazy { STATIC_ENTRIES.sortedBy { it.muchikTerm } }
 
-    override fun observeAll(): Flow<List<WordEntry>> =
-        flowOf(allEntries.sortedBy { it.muchikTerm })
+    override fun observeAll(): Flow<List<WordEntry>> = flowOf(sortedEntries)
 
     override fun search(query: String): Flow<List<WordEntry>> {
-        if (query.isBlank()) return observeAll()
-        val q = query.trim().lowercase()
+        val q = query.trim()
+        if (q.isEmpty()) return observeAll()
         return flowOf(
-            allEntries
-                .filter { entry ->
-                    entry.muchikTerm.lowercase().contains(q) ||
-                        entry.spanishTranslation.lowercase().contains(q) ||
-                        entry.etymologyNote.lowercase().contains(q)
-                }.sortedBy { it.muchikTerm }
+            sortedEntries.filter { entry ->
+                entry.muchikTerm.contains(q, ignoreCase = true) ||
+                    entry.spanishTranslation.contains(q, ignoreCase = true) ||
+                    entry.etymologyNote.contains(q, ignoreCase = true)
+            }
         )
     }
 
-    override fun observeByCategory(category: String): Flow<List<WordEntry>> =
-        flowOf(allEntries.filter { it.category == category }.sortedBy { it.muchikTerm })
-
     override suspend fun getCategoryCounts(): Map<String, Int> =
-        allEntries.groupBy { it.category }.mapValues { it.value.size }
-
-    override suspend fun count(): Int = allEntries.size
+        STATIC_ENTRIES.groupingBy { it.category }.eachCount()
 }

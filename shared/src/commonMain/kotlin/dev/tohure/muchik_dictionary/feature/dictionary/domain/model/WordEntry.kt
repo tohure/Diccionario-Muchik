@@ -9,4 +9,8 @@ data class WordEntry(
     val etymologyNote: String,
     val sourceReference: String,
     val updatedAt: String,
-)
+) {
+    /** La fuente se muestra solo si está documentada (las pendientes se marcan con "TODO"). */
+    val hasVerifiedSource: Boolean
+        get() = sourceReference.isNotBlank() && !sourceReference.startsWith("TODO")
+}

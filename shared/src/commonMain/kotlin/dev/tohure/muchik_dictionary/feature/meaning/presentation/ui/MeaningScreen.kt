@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import dev.tohure.muchik_dictionary.core.design.Clay
 import dev.tohure.muchik_dictionary.core.design.DarkClay
 import dev.tohure.muchik_dictionary.core.design.Gold
+import dev.tohure.muchik_dictionary.core.design.MuchikElevatedCard
 import dev.tohure.muchik_dictionary.core.design.Ocean
 import dev.tohure.muchik_dictionary.core.design.Sand
+import dev.tohure.muchik_dictionary.core.design.edgeToEdgeContentPadding
 
 @Composable
 fun MeaningScreen() {
@@ -42,8 +42,7 @@ fun MeaningScreen() {
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background),
-            contentPadding = androidx.compose.foundation.layout
-                .PaddingValues(16.dp),
+            contentPadding = edgeToEdgeContentPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { ScreenHeader() }
@@ -105,12 +104,7 @@ private fun NameOriginSection(isWide: Boolean) {
 
 @Composable
 private fun YungaCard(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    MuchikElevatedCard(modifier = modifier) {
         HorizontalDivider(thickness = 4.dp, color = Clay)
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -148,12 +142,7 @@ private fun YungaCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun MochicaCard(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    MuchikElevatedCard(modifier = modifier) {
         HorizontalDivider(thickness = 4.dp, color = Ocean)
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
@@ -186,14 +175,12 @@ private fun MochicaCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun EtymologyCard(isWide: Boolean) {
-    ElevatedCard(
+    MuchikElevatedCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .border(2.dp, Gold, MaterialTheme.shapes.large),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp),
-        shape = MaterialTheme.shapes.large,
+        elevation = 3.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),

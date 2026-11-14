@@ -1,9 +1,12 @@
 package dev.tohure.muchik_dictionary
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,6 +63,12 @@ fun App() {
                     drawerState = drawerState
                 ) {
                     Scaffold(
+                        // Edge-to-edge: sin inset inferior para que las listas se desplacen detrás de la
+                        // barra de navegación; cada pantalla lo suma a su contentPadding.
+                        contentWindowInsets =
+                            ScaffoldDefaults.contentWindowInsets.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
+                            ),
                         topBar = {
                             MuchikTopBar(
                                 isWideScreen = isWideScreen,

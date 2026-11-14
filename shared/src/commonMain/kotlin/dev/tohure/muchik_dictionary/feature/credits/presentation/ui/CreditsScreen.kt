@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +33,9 @@ import androidx.compose.ui.unit.sp
 import dev.tohure.muchik_dictionary.core.design.Clay
 import dev.tohure.muchik_dictionary.core.design.DarkClay
 import dev.tohure.muchik_dictionary.core.design.Gold
+import dev.tohure.muchik_dictionary.core.design.MuchikElevatedCard
 import dev.tohure.muchik_dictionary.core.design.Ocean
+import dev.tohure.muchik_dictionary.core.design.edgeToEdgeContentPadding
 import dictionarymuchik.shared.generated.resources.Res
 import dictionarymuchik.shared.generated.resources.credit_bruning_author
 import dictionarymuchik.shared.generated.resources.credit_bruning_desc
@@ -124,7 +123,7 @@ fun CreditsScreen() {
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = edgeToEdgeContentPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -174,12 +173,7 @@ fun CreditsScreen() {
 
 @Composable
 private fun HistoricalCard(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    MuchikElevatedCard(modifier = modifier) {
         Box(modifier = Modifier.fillMaxWidth()) {
             // Top border — Clay
             Box(
@@ -223,12 +217,7 @@ private fun HistoricalCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ModernCard(modifier: Modifier = Modifier) {
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    MuchikElevatedCard(modifier = modifier) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier =
