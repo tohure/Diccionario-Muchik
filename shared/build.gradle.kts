@@ -56,7 +56,7 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true // requerido por el linker de Xcode para embeber el framework en el bundle
-            binaryOption("bundleId", "dev.tohure.muchik_dictionary.shared")
+            binaryOption("bundleId", "dev.tohure.muchik.dictionary.shared")
         }
     }
 
