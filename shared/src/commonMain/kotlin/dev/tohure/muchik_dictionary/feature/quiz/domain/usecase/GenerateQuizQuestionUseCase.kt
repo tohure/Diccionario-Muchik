@@ -4,28 +4,34 @@ import dev.tohure.muchik_dictionary.feature.dictionary.domain.repository.Diction
 import dev.tohure.muchik_dictionary.feature.quiz.domain.model.QuizQuestion
 import kotlinx.coroutines.flow.first
 
+private const val OPTIONS_COUNT = 4
+
 class GenerateQuizQuestionUseCase(
     private val repository: DictionaryRepository,
 ) {
     suspend operator fun invoke(): QuizQuestion? {
-        val all = repository.observeAll().first()
-        val playable = all.filter { "clasificador" !in it.spanishTranslation.lowercase() }
-        if (playable.size < 4) return null
+        // distinctBy garantiza que no haya dos opciones con la misma traducción en una pregunta.
+        val playable =
+            repository
+                .observeAll()
+                .first()
+                .filterNot { it.spanishTranslation.contains("clasificador", ignoreCase = true) }
+                .distinctBy { it.spanishTranslation }
+        if (playable.size < OPTIONS_COUNT) return null
 
         val question = playable.random()
         val distractors =
-            (playable - question)
+            playable
+                .filter { it.id != question.id }
                 .shuffled()
-                .take(3)
+                .take(OPTIONS_COUNT - 1)
                 .map { it.spanishTranslation }
-
-        val options = (distractors + question.spanishTranslation).shuffled()
 
         return QuizQuestion(
             muchikTerm = question.muchikTerm,
             emoji = question.emoji,
             correctAnswer = question.spanishTranslation,
-            options = options,
+            options = (distractors + question.spanishTranslation).shuffled(),
         )
     }
 }

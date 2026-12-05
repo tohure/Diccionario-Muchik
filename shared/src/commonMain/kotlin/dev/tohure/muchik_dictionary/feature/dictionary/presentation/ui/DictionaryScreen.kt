@@ -8,25 +8,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -37,7 +41,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -49,10 +52,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tohure.muchik_dictionary.core.design.Clay
 import dev.tohure.muchik_dictionary.core.design.ClayLight
 import dev.tohure.muchik_dictionary.core.design.DarkClay
+import dev.tohure.muchik_dictionary.core.design.LocalEmojiFontFamily
+import dev.tohure.muchik_dictionary.core.design.MuchikElevatedCard
+import dev.tohure.muchik_dictionary.core.design.edgeToEdgeContentPadding
 import dev.tohure.muchik_dictionary.feature.dictionary.domain.model.WordCategory
+import dev.tohure.muchik_dictionary.feature.dictionary.presentation.state.DictionaryUiState
 import dev.tohure.muchik_dictionary.feature.dictionary.presentation.state.DictionaryViewMode
 import dev.tohure.muchik_dictionary.feature.dictionary.presentation.viewmodel.DictionaryViewModel
 import dictionarymuchik.shared.generated.resources.Res
@@ -70,9 +78,13 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+// Tipos de contenido para que las listas lazy reutilicen slots de composición al hacer scroll.
+private const val CONTENT_TYPE_HEADER = "header"
+private const val CONTENT_TYPE_ENTRY = "entry"
+
 @Composable
 fun DictionaryScreen(viewModel: DictionaryViewModel = koinViewModel()) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.syncMessage) {
@@ -81,111 +93,29 @@ fun DictionaryScreen(viewModel: DictionaryViewModel = koinViewModel()) {
         viewModel.onSyncMessageShown()
     }
 
-    val showDashboard =
-        state.query.isBlank() &&
-            state.selectedCategory == WordCategory.ALL &&
-            state.categoryCounts.isNotEmpty()
+    val actions =
+        remember(viewModel) {
+            DictionaryActions(
+                onQueryChange = viewModel::onQueryChange,
+                onCategorySelected = viewModel::onCategorySelected,
+                onViewModeToggle = viewModel::onViewModeToggle,
+                onSyncTrigger = viewModel::triggerDeltaSync,
+            )
+        }
 
-    val loadingDesc = stringResource(Res.string.a11y_loading_dictionary)
     Box(modifier = Modifier.fillMaxSize()) {
-        if (state.isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDesc },
-                    color = Clay,
-                )
-            }
-        } else {
-            val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
-
-            if (state.viewMode == DictionaryViewMode.LIST) {
-                LazyColumn(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                    contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (showDashboard) {
-                        item(key = "dashboard") { DashboardSection(state.totalCount, state.categoryCounts) }
-                    }
-                    item(key = "search") {
-                        SearchAndFilterRow(
-                            query = state.query,
-                            selectedCategory = state.selectedCategory,
-                            onQueryChange = viewModel::onQueryChange,
-                            onCategorySelected = viewModel::onCategorySelected,
-                        )
-                    }
-                    item(key = "viewmode") {
-                        ViewModeRow(
-                            viewMode = state.viewMode,
-                            isSyncing = state.isSyncing,
-                            onToggle = viewModel::onViewModeToggle,
-                            onSyncTrigger = viewModel::triggerDeltaSync,
-                        )
-                    }
-                    if (state.entries.isEmpty()) {
-                        item(key = "empty") { EmptyStateView(query = state.query) }
-                    } else {
-                        stickyHeader(key = "header") { WordListHeader() }
-                        items(state.entries, key = { it.id }) { entry ->
-                            WordListItem(entry = entry)
-                        }
-                    }
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 280.dp),
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                    contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (showDashboard) {
-                        item(key = "dashboard", span = { GridItemSpan(maxLineSpan) }) {
-                            DashboardSection(state.totalCount, state.categoryCounts)
-                        }
-                    }
-                    item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
-                        SearchAndFilterRow(
-                            query = state.query,
-                            selectedCategory = state.selectedCategory,
-                            onQueryChange = viewModel::onQueryChange,
-                            onCategorySelected = viewModel::onCategorySelected,
-                        )
-                    }
-                    item(key = "viewmode", span = { GridItemSpan(maxLineSpan) }) {
-                        ViewModeRow(
-                            viewMode = state.viewMode,
-                            isSyncing = state.isSyncing,
-                            onToggle = viewModel::onViewModeToggle,
-                            onSyncTrigger = viewModel::triggerDeltaSync,
-                        )
-                    }
-                    if (state.entries.isEmpty()) {
-                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                            EmptyStateView(query = state.query)
-                        }
-                    } else {
-                        items(state.entries, key = { it.id }) { entry ->
-                            WordCard(entry = entry)
-                        }
-                    }
-                }
-            }
+        when {
+            state.isLoading -> DictionaryLoading()
+            state.viewMode == DictionaryViewMode.LIST -> DictionaryList(state = state, actions = actions)
+            else -> DictionaryGrid(state = state, actions = actions)
         }
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
             snackbar = { data ->
                 Snackbar(
                     snackbarData = data,
@@ -194,6 +124,96 @@ fun DictionaryScreen(viewModel: DictionaryViewModel = koinViewModel()) {
                 )
             }
         )
+    }
+}
+
+/** Callbacks de la pantalla agrupados en un objeto estable para no recrear lambdas en cada recomposición. */
+private class DictionaryActions(
+    val onQueryChange: (String) -> Unit,
+    val onCategorySelected: (WordCategory) -> Unit,
+    val onViewModeToggle: () -> Unit,
+    val onSyncTrigger: () -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DictionaryLoading() {
+    val loadingDesc = stringResource(Res.string.a11y_loading_dictionary)
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        LoadingIndicator(
+            modifier = Modifier.semantics { contentDescription = loadingDesc },
+            color = Clay,
+        )
+    }
+}
+
+@Composable
+private fun DictionaryList(state: DictionaryUiState, actions: DictionaryActions) {
+    val emojiFont = LocalEmojiFontFamily.current
+    LazyColumn(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        contentPadding = edgeToEdgeContentPadding(includeIme = true),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (state.showDashboard) {
+            item(key = "dashboard", contentType = CONTENT_TYPE_HEADER) {
+                DashboardSection(state.totalCount, state.categoryCounts)
+            }
+        }
+        item(key = "search", contentType = CONTENT_TYPE_HEADER) {
+            SearchAndFilterRow(state = state, actions = actions)
+        }
+        item(key = "viewmode", contentType = CONTENT_TYPE_HEADER) {
+            ViewModeRow(state = state, actions = actions)
+        }
+        if (state.entries.isEmpty()) {
+            item(key = "empty", contentType = CONTENT_TYPE_HEADER) { EmptyStateView(query = state.query) }
+        } else {
+            stickyHeader(key = "header", contentType = CONTENT_TYPE_HEADER) { WordListHeader() }
+            items(state.entries, key = { it.id }, contentType = { CONTENT_TYPE_ENTRY }) { entry ->
+                WordListItem(entry = entry, emojiFont = emojiFont, modifier = Modifier.animateItem())
+            }
+        }
+    }
+}
+
+@Composable
+private fun DictionaryGrid(state: DictionaryUiState, actions: DictionaryActions) {
+    val emojiFont = LocalEmojiFontFamily.current
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 280.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        contentPadding = edgeToEdgeContentPadding(includeIme = true),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val fullSpan: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+        if (state.showDashboard) {
+            item(key = "dashboard", span = fullSpan, contentType = CONTENT_TYPE_HEADER) {
+                DashboardSection(state.totalCount, state.categoryCounts)
+            }
+        }
+        item(key = "search", span = fullSpan, contentType = CONTENT_TYPE_HEADER) {
+            SearchAndFilterRow(state = state, actions = actions)
+        }
+        item(key = "viewmode", span = fullSpan, contentType = CONTENT_TYPE_HEADER) {
+            ViewModeRow(state = state, actions = actions)
+        }
+        if (state.entries.isEmpty()) {
+            item(key = "empty", span = fullSpan, contentType = CONTENT_TYPE_HEADER) {
+                EmptyStateView(query = state.query)
+            }
+        } else {
+            items(state.entries, key = { it.id }, contentType = { CONTENT_TYPE_ENTRY }) { entry ->
+                WordCard(entry = entry, emojiFont = emojiFont, modifier = Modifier.animateItem())
+            }
+        }
     }
 }
 
@@ -227,12 +247,7 @@ private fun DashboardSection(totalCount: Int, categoryCounts: Map<String, Int>) 
 }
 
 @Composable
-private fun SearchAndFilterRow(
-    query: String,
-    selectedCategory: WordCategory,
-    onQueryChange: (String) -> Unit,
-    onCategorySelected: (WordCategory) -> Unit,
-) {
+private fun SearchAndFilterRow(state: DictionaryUiState, actions: DictionaryActions) {
     Row(
         modifier =
             Modifier
@@ -241,54 +256,44 @@ private fun SearchAndFilterRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
+        TextField(
+            value = state.query,
+            onValueChange = actions.onQueryChange,
             modifier =
                 Modifier
                     .weight(1f)
                     .border(1.5.dp, ClayLight, CircleShape),
-        ) {
-            TextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        text = stringResource(Res.string.dict_search_placeholder),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                    )
-                },
-                singleLine = true,
-                shape = CircleShape,
-                colors =
-                    TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                textStyle = MaterialTheme.typography.bodyMedium,
-            )
-        }
+            placeholder = {
+                Text(
+                    text = stringResource(Res.string.dict_search_placeholder),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                )
+            },
+            singleLine = true,
+            shape = CircleShape,
+            colors =
+                TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                ),
+            textStyle = MaterialTheme.typography.bodyMedium,
+        )
         CategoryDropdown(
-            selectedCategory = selectedCategory,
-            onCategorySelected = onCategorySelected,
+            selectedCategory = state.selectedCategory,
+            onCategorySelected = actions.onCategorySelected,
             modifier = Modifier.width(IntrinsicSize.Min),
         )
     }
 }
 
 @Composable
-private fun ViewModeRow(
-    viewMode: DictionaryViewMode,
-    isSyncing: Boolean,
-    onToggle: () -> Unit,
-    onSyncTrigger: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun ViewModeRow(state: DictionaryUiState, actions: DictionaryActions) {
     val syncingDesc = stringResource(Res.string.a11y_syncing)
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier =
                 Modifier
@@ -302,21 +307,21 @@ private fun ViewModeRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = onSyncTrigger, enabled = !isSyncing) {
+            TextButton(onClick = actions.onSyncTrigger, enabled = !state.isSyncing) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_sync),
                     contentDescription = null,
                     tint =
-                        if (isSyncing) {
+                        if (state.isSyncing) {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                         } else {
                             Clay
                         },
                 )
             }
-            ViewModeToggle(viewMode = viewMode, onToggle = onToggle)
+            ViewModeToggle(viewMode = state.viewMode, onToggle = actions.onViewModeToggle)
         }
-        if (isSyncing) {
+        if (state.isSyncing) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = syncingDesc },
                 color = Clay,
@@ -328,12 +333,7 @@ private fun ViewModeRow(
 
 @Composable
 private fun StatsCard(totalCount: Int, modifier: Modifier = Modifier) {
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    MuchikElevatedCard(modifier = modifier) {
         Column(
             modifier =
                 Modifier
@@ -368,12 +368,7 @@ private fun StatsCard(totalCount: Int, modifier: Modifier = Modifier) {
 
 @Composable
 private fun DonutChartCard(categoryCounts: Map<String, Int>, modifier: Modifier = Modifier) {
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    MuchikElevatedCard(modifier = modifier) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = stringResource(Res.string.dict_semantic_distribution),
@@ -390,7 +385,6 @@ private fun DonutChartCard(categoryCounts: Map<String, Int>, modifier: Modifier 
 @Composable
 private fun ViewModeToggle(viewMode: DictionaryViewMode, onToggle: () -> Unit) {
     val isCards = viewMode == DictionaryViewMode.CARDS
-
     Row(
         modifier =
             Modifier
@@ -399,49 +393,45 @@ private fun ViewModeToggle(viewMode: DictionaryViewMode, onToggle: () -> Unit) {
                     shape = CircleShape
                 ).padding(4.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .clip(CircleShape)
-                    .background(
-                        color = if (isCards) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                        shape = CircleShape,
-                    ).clickable { if (!isCards) onToggle() }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.dict_view_cards),
-                style = MaterialTheme.typography.labelMedium,
-                color =
-                    if (isCards) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                fontWeight = if (isCards) FontWeight.SemiBold else FontWeight.Normal,
-            )
-        }
-        Box(
-            modifier =
-                Modifier
-                    .clip(CircleShape)
-                    .background(
-                        color = if (!isCards) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                        shape = CircleShape,
-                    ).clickable { if (isCards) onToggle() }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.dict_view_list),
-                style = MaterialTheme.typography.labelMedium,
-                color =
-                    if (!isCards) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                fontWeight = if (!isCards) FontWeight.SemiBold else FontWeight.Normal,
-            )
-        }
+        ViewModeSegment(
+            label = stringResource(Res.string.dict_view_cards),
+            selected = isCards,
+            onClick = onToggle,
+        )
+        ViewModeSegment(
+            label = stringResource(Res.string.dict_view_list),
+            selected = !isCards,
+            onClick = onToggle,
+        )
+    }
+}
+
+@Composable
+private fun ViewModeSegment(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .background(
+                    color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    shape = CircleShape,
+                ).clickable(enabled = !selected, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color =
+                if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
     }
 }

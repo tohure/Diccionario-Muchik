@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +30,7 @@ import dev.tohure.muchik_dictionary.core.design.Clay
 import dev.tohure.muchik_dictionary.core.design.DarkClay
 import dev.tohure.muchik_dictionary.core.design.Ocean
 import dev.tohure.muchik_dictionary.core.design.Sand
+import dev.tohure.muchik_dictionary.core.design.edgeToEdgeContentPadding
 import dictionarymuchik.shared.generated.resources.Res
 import dictionarymuchik.shared.generated.resources.grammar_block1_title
 import dictionarymuchik.shared.generated.resources.grammar_block2_title
@@ -52,7 +52,7 @@ fun GrammarScreen() {
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = edgeToEdgeContentPadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { GrammarHeader() }

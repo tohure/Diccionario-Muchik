@@ -5,37 +5,29 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.tohure.muchik_dictionary.core.design.LocalEmojiFontFamily
+import dev.tohure.muchik_dictionary.core.design.MuchikElevatedCard
 import dev.tohure.muchik_dictionary.feature.dictionary.domain.model.WordEntry
 import dictionarymuchik.shared.generated.resources.Res
 import dictionarymuchik.shared.generated.resources.dict_source_label
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun WordCard(entry: WordEntry, modifier: Modifier = Modifier) {
-    val emojiFont = LocalEmojiFontFamily.current
-    val hasSource = entry.sourceReference.isNotBlank() && !entry.sourceReference.startsWith("TODO")
-
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        colors =
-            CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.large,
-    ) {
+fun WordCard(
+    entry: WordEntry,
+    emojiFont: FontFamily,
+    modifier: Modifier = Modifier,
+) {
+    MuchikElevatedCard(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier =
@@ -66,7 +58,7 @@ fun WordCard(entry: WordEntry, modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-                if (hasSource) {
+                if (entry.hasVerifiedSource) {
                     Row(modifier = Modifier.padding(top = 6.dp)) {
                         Text(
                             text = stringResource(Res.string.dict_source_label) + " ",

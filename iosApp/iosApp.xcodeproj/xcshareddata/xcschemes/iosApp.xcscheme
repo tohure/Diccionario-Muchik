@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "6E7E005F020F73FFF4B8B48E"
-               BuildableName = "Dictionary Muchik.app"
+               BuildableName = "DictionaryMuchik.app"
                BlueprintName = "iosApp"
                ReferencedContainer = "container:iosApp.xcodeproj">
             </BuildableReference>
@@ -46,7 +46,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6E7E005F020F73FFF4B8B48E"
-            BuildableName = "Dictionary Muchik.app"
+            BuildableName = "DictionaryMuchik.app"
             BlueprintName = "iosApp"
             ReferencedContainer = "container:iosApp.xcodeproj">
          </BuildableReference>
@@ -63,7 +63,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6E7E005F020F73FFF4B8B48E"
-            BuildableName = "Dictionary Muchik.app"
+            BuildableName = "DictionaryMuchik.app"
             BlueprintName = "iosApp"
             ReferencedContainer = "container:iosApp.xcodeproj">
          </BuildableReference>

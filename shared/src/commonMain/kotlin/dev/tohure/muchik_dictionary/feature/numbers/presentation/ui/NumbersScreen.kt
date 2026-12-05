@@ -40,6 +40,7 @@ import dev.tohure.muchik_dictionary.core.design.DarkClay
 import dev.tohure.muchik_dictionary.core.design.Ocean
 import dev.tohure.muchik_dictionary.core.design.OceanContainer
 import dev.tohure.muchik_dictionary.core.design.Sand
+import dev.tohure.muchik_dictionary.core.design.edgeToEdgeContentPadding
 import dev.tohure.muchik_dictionary.feature.numbers.domain.model.NumberEntry
 import dev.tohure.muchik_dictionary.feature.numbers.domain.model.NumeralClassifier
 import dev.tohure.muchik_dictionary.feature.numbers.presentation.state.NumbersUiState
@@ -91,6 +92,7 @@ private fun NumbersContent(
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentPadding = edgeToEdgeContentPadding(horizontal = 0.dp, vertical = 0.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { Spacer(Modifier.height(8.dp)) }

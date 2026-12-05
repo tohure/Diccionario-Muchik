@@ -8,9 +8,5 @@ interface DictionaryRepository {
 
     fun search(query: String): Flow<List<WordEntry>>
 
-    fun observeByCategory(category: String): Flow<List<WordEntry>>
-
     suspend fun getCategoryCounts(): Map<String, Int>
-
-    suspend fun count(): Int
 }

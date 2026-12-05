@@ -35,10 +35,12 @@ kotlin {
 
     android {
         namespace = "dev.tohure.muchik_dictionary.shared"
-        compileSdk =
-            libs.versions.android.compileSdk
-                .get()
-                .toInt()
+        compileSdk {
+            version =
+                release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+                }
+        }
         minSdk =
             libs.versions.android.minSdk
                 .get()
@@ -56,7 +58,7 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true // requerido por el linker de Xcode para embeber el framework en el bundle
-            binaryOption("bundleId", "dev.tohure.muchik_dictionary.shared")
+            binaryOption("bundleId", "dev.tohure.muchik.dictionary.shared")
         }
     }
 

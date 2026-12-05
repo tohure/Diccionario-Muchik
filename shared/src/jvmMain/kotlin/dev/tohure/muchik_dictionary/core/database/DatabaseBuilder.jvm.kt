@@ -2,20 +2,12 @@ package dev.tohure.muchik_dictionary.core.database
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.Dispatchers
+import dev.tohure.muchik_dictionary.core.di.DATABASE_FILE_NAME
 import java.io.File
 
-fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
-    val dbFile = File(System.getProperty("user.home"), ".muchik/muchik.db").also {
-        it.parentFile?.mkdirs()
-    }
-    return Room.databaseBuilder<AppDatabase>(name = dbFile.absolutePath)
-}
+/** Directorio de datos de la app en Desktop: ~/.muchik */
+internal val desktopDataDir: File
+    get() = File(System.getProperty("user.home"), ".muchik").also { it.mkdirs() }
 
-fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
-    builder
-        .fallbackToDestructiveMigration(true)
-        .setDriver(BundledSQLiteDriver())
-        .setQueryCoroutineContext(Dispatchers.IO)
-        .build()
+fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> =
+    Room.databaseBuilder<AppDatabase>(name = File(desktopDataDir, DATABASE_FILE_NAME).absolutePath)

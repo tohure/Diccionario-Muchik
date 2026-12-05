@@ -16,4 +16,8 @@ data class DictionaryUiState(
     val errorMessage: String? = null,
     val isSyncing: Boolean = false,
     val syncMessage: String? = null,
-)
+) {
+    /** El panel de estadísticas solo se muestra sin búsqueda ni filtro activos. */
+    val showDashboard: Boolean
+        get() = query.isBlank() && selectedCategory == WordCategory.ALL && categoryCounts.isNotEmpty()
+}

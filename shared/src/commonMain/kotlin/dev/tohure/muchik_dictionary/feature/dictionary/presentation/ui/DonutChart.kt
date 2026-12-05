@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,11 +39,16 @@ fun DonutChart(
 ) {
     if (categoryCounts.isEmpty()) return
 
-    val total = categoryCounts.values
-        .sum()
-        .coerceAtLeast(1)
-        .toFloat() // evita división por cero en los ángulos de arco
-    val entries = categoryCounts.entries.sortedByDescending { it.value }
+    // categoryCounts ya llega ordenado de mayor a menor desde GetCategoryCountsUseCase.
+    val entries = remember(categoryCounts) { categoryCounts.entries.toList() }
+    // coerceAtLeast evita división por cero en los ángulos de arco
+    val total =
+        remember(categoryCounts) {
+            categoryCounts.values
+                .sum()
+                .coerceAtLeast(1)
+                .toFloat()
+        }
     val surfaceColor = MaterialTheme.colorScheme.surface
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {

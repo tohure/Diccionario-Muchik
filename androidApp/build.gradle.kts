@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.AgpTestSuiteInputParameters
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -23,10 +24,12 @@ dependencies {
 
 android {
     namespace = "dev.tohure.muchik_dictionary"
-    compileSdk =
-        libs.versions.android.compileSdk
-            .get()
-            .toInt()
+    compileSdk {
+        version =
+            release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+    }
 
     // WORKAROUND: el plugin `com.android.kotlin.multiplatform.library` (experimental de Google) no
     // engacha automáticamente con el pipeline de recursos de Compose Multiplatform (JetBrains).
@@ -59,22 +62,45 @@ android {
     }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            // R8: optimiza bytecode (inlining, eliminación de código muerto) y reduce el APK.
+            // Las librerías (Room, Ktor, kotlinx.serialization, Koin) traen sus propias consumer rules.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
-}
-
-// AGP crea las tareas mergeAssets de forma lazy (no existen en tiempo de configuración).
-// Sin afterEvaluate, tasks.named() fallaría. Sin el dependsOn, Gradle no garantiza
-// que assembleJvmMainResources se ejecute antes que mergeAssets en un clean build.
-afterEvaluate {
-    listOf("mergeDebugAssets", "mergeReleaseAssets").forEach { taskName ->
-        tasks.named(taskName) {
-            dependsOn(project(":shared").tasks.named("assembleJvmMainResources"))
+    // Journeys: suite de tests E2E en lenguaje natural (src/journeysTest/*.journey.xml).
+    testOptions {
+        customSuites {
+            create("journeysTest") {
+                assets {}
+                targets {
+                    create("default") {}
+                }
+                useJunitEngine {
+                    inputs += listOf(AgpTestSuiteInputParameters.TESTED_APKS)
+                    includeEngines += listOf("journeys-test-engine")
+                    enginesDependencies(libs.junit.platform.launcher)
+                    enginesDependencies(libs.junit.platform.engine)
+                    enginesDependencies(libs.journeys.junit.engine)
+                }
+                targetVariants += listOf("debug")
+            }
         }
     }
 }
+
+// Toda tarea que lee los assets de CMP (merge*Assets y las de lint, incluida lintVital del
+// release) debe depender de assembleJvmMainResources; si no, Gradle no garantiza el orden en un
+// clean build y la validación de dependencias implícitas falla. matching + configureEach también
+// alcanza a las tareas que AGP registra de forma lazy después de la configuración.
+// La ruta como String se resuelve de forma lazy: :shared puede no estar configurado todavía.
+tasks
+    .matching { task ->
+        (task.name.startsWith("merge") && task.name.endsWith("Assets")) ||
+            task.name.contains("Lint", ignoreCase = true)
+    }.configureEach { dependsOn(":shared:assembleJvmMainResources") }

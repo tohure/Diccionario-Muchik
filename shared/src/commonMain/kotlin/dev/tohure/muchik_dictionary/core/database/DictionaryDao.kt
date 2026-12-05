@@ -14,9 +14,6 @@ interface DictionaryDao {
     @Query("SELECT * FROM word_entry ORDER BY muchikTerm ASC")
     fun observeAll(): Flow<List<WordEntryEntity>>
 
-    @Query("SELECT * FROM word_entry WHERE category = :category ORDER BY muchikTerm ASC")
-    fun observeByCategory(category: String): Flow<List<WordEntryEntity>>
-
     @Query(
         """SELECT word_entry.* FROM word_entry
         INNER JOIN word_entry_fts ON word_entry.rowid = word_entry_fts.rowid
