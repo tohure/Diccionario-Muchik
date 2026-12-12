@@ -24,3 +24,24 @@ fun MuchikElevatedCard(
         content = content,
     )
 }
+
+/**
+ * Variante clicable: M3 aplica el ripple recortado a la forma de la tarjeta y expone la semántica
+ * de botón para lectores de pantalla.
+ */
+@Composable
+fun MuchikElevatedCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    elevation: Dp = 2.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = modifier,
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = elevation),
+        shape = MaterialTheme.shapes.large,
+        content = content,
+    )
+}

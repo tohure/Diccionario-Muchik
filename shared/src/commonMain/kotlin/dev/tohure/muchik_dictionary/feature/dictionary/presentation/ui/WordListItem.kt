@@ -1,6 +1,8 @@
 package dev.tohure.muchik_dictionary.feature.dictionary.presentation.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tohure.muchik_dictionary.core.design.DarkClay
 import dev.tohure.muchik_dictionary.core.design.Ocean
@@ -85,21 +91,40 @@ fun WordListHeader(modifier: Modifier = Modifier) {
 fun WordListItem(
     entry: WordEntry,
     emojiFont: FontFamily,
+    expanded: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val detailState = wordDetailStateDescription(expanded)
     // Fila y divisor en un solo nodo raíz para que animateItem() los mueva juntos.
     Column(modifier = modifier.fillMaxWidth()) {
-        WordListRow(entry = entry, emojiFont = emojiFont)
+        WordListRow(
+            entry = entry,
+            emojiFont = emojiFont,
+            expanded = expanded,
+            // clip antes de clickable: el ripple respeta las esquinas de la fila.
+            modifier =
+                Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClick = onClick)
+                    .semantics { stateDescription = detailState },
+        )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
-private fun WordListRow(entry: WordEntry, emojiFont: FontFamily) {
+private fun WordListRow(
+    entry: WordEntry,
+    emojiFont: FontFamily,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
+                .animateContentSize()
                 .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -140,13 +165,21 @@ private fun WordListRow(entry: WordEntry, emojiFont: FontFamily) {
             CategoryChip(category = entry.category)
         }
 
-        Text(
-            text = entry.etymologyNote,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontStyle = FontStyle.Italic,
-            modifier = Modifier.weight(2f),
-            maxLines = 2,
-        )
+        Column(modifier = Modifier.weight(2f)) {
+            Text(
+                text = entry.etymologyNote,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontStyle = FontStyle.Italic,
+                maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_NOTE_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (expanded && entry.hasVerifiedSource) {
+                WordSourceLine(
+                    sourceReference = entry.sourceReference,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
     }
 }

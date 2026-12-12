@@ -109,4 +109,20 @@ class DictionaryViewModelTest {
         viewModel.onViewModeToggle()
         assertEquals(DictionaryViewMode.CARDS, viewModel.uiState.value.viewMode)
     }
+
+    @Test
+    fun `onEntryClick toggles only the clicked entry`() {
+        viewModel.onEntryClick("a")
+        viewModel.onEntryClick("b")
+        assertEquals(setOf("a", "b"), viewModel.uiState.value.expandedEntryIds)
+        viewModel.onEntryClick("a")
+        assertEquals(setOf("b"), viewModel.uiState.value.expandedEntryIds)
+    }
+
+    @Test
+    fun `expanded entries survive view mode toggle`() {
+        viewModel.onEntryClick("a")
+        viewModel.onViewModeToggle()
+        assertEquals(setOf("a"), viewModel.uiState.value.expandedEntryIds)
+    }
 }

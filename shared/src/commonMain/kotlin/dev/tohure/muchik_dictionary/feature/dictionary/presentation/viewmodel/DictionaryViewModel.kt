@@ -93,6 +93,14 @@ class DictionaryViewModel(
         }
     }
 
+    /** Despliega o pliega el detalle de una palabra; funciona igual en modo Tarjetas y Lista. */
+    fun onEntryClick(entryId: String) {
+        _uiState.update {
+            val expanded = it.expandedEntryIds
+            it.copy(expandedEntryIds = if (entryId in expanded) expanded - entryId else expanded + entryId)
+        }
+    }
+
     fun triggerDeltaSync() {
         // El Job evita sincronizaciones duplicadas por doble toque antes de que isSyncing se actualice.
         if (syncJob?.isActive == true) return

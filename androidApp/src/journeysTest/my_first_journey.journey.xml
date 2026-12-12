@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Flujo de búsqueda y click">
+    <description xml:space="preserve">Journey para validar búsqueda de palabras y hacer click en ellas para observar el efecto ripple.</description>
+    <actions xml:space="preserve">
+        <action>Presiona la barra de búsqueda de la aplicación</action>
+        <action>Verifica que la caja de búsqueda ahora tiene el foco</action>
+        <action>Ingresa la palabra "vida" en la caja de búsqueda del home</action>
+        <action>Verifica que la primera palabra en aparecer es "Ciam" o "Siamo"</action>
+        <action>Haz click en el tab de tipo "Lista"</action>
+        <action>Verifica que la primera palabra sigue siendo "Ciam" o "Siamo"</action>
+    </actions>
+</journey>
