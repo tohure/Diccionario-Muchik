@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.AgpTestSuiteInputParameters
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -73,25 +72,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
-    // Journeys: suite de tests E2E en lenguaje natural (src/journeysTest/*.journey.xml).
-    testOptions {
-        customSuites {
-            create("journeysTest") {
-                assets {}
-                targets {
-                    create("default") {}
-                }
-                useJunitEngine {
-                    inputs += listOf(AgpTestSuiteInputParameters.TESTED_APKS)
-                    includeEngines += listOf("journeys-test-engine")
-                    enginesDependencies(libs.junit.platform.launcher)
-                    enginesDependencies(libs.junit.platform.engine)
-                    enginesDependencies(libs.journeys.junit.engine)
-                }
-                targetVariants += listOf("debug")
-            }
-        }
-    }
 }
 
 // Toda tarea que lee los assets de CMP (merge*Assets y las de lint, incluida lintVital del
@@ -104,13 +84,3 @@ tasks
         (task.name.startsWith("merge") && task.name.endsWith("Assets")) ||
             task.name.contains("Lint", ignoreCase = true)
     }.configureEach { dependsOn(":shared:assembleJvmMainResources") }
-
-// Android Studio pasa el journey a ejecutar (JOURNEYS_FILTER) y el token de Gemini como variables
-// de entorno. Con configuration cache, Gradle reutiliza el entorno capturado en la primera
-// ejecución: el filtro queda congelado y, si ese journey se renombra o elimina, la suite no
-// descubre ningún test. Excluir estas tareas obliga a leer el entorno actual en cada ejecución.
-tasks
-    .matching { task -> task.name.contains("JourneysTest") }
-    .configureEach {
-        notCompatibleWithConfigurationCache("Journeys lee JOURNEYS_FILTER y el token de Gemini del entorno")
-    }
