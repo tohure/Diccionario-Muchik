@@ -16,6 +16,8 @@ data class DictionaryUiState(
     val errorMessage: String? = null,
     val isSyncing: Boolean = false,
     val syncMessage: String? = null,
+    /** IDs de las palabras desplegadas (nota etimológica completa y fuente). */
+    val expandedEntryIds: Set<String> = emptySet(),
 ) {
     /** El panel de estadísticas solo se muestra sin búsqueda ni filtro activos. */
     val showDashboard: Boolean

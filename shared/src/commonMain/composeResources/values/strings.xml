@@ -114,6 +114,8 @@
     <string name="a11y_loading_dictionary">Cargando diccionario</string>
     <string name="a11y_loading_quiz">Cargando pregunta</string>
     <string name="a11y_syncing">Sincronizando con el servidor</string>
+    <string name="a11y_word_detail_expanded">Detalle desplegado</string>
+    <string name="a11y_word_detail_collapsed">Detalle plegado</string>
 
     <!-- Contacto -->
     <string name="contact_title">¡Escríbeme!</string>

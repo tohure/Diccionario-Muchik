@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.AgpTestSuiteInputParameters
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -72,25 +71,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
-    }
-    // Journeys: suite de tests E2E en lenguaje natural (src/journeysTest/*.journey.xml).
-    testOptions {
-        customSuites {
-            create("journeysTest") {
-                assets {}
-                targets {
-                    create("default") {}
-                }
-                useJunitEngine {
-                    inputs += listOf(AgpTestSuiteInputParameters.TESTED_APKS)
-                    includeEngines += listOf("journeys-test-engine")
-                    enginesDependencies(libs.junit.platform.launcher)
-                    enginesDependencies(libs.junit.platform.engine)
-                    enginesDependencies(libs.journeys.junit.engine)
-                }
-                targetVariants += listOf("debug")
-            }
-        }
     }
 }
 

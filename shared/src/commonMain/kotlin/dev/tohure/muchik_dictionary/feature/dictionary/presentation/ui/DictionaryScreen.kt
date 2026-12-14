@@ -19,13 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -80,12 +80,15 @@ import org.koin.compose.viewmodel.koinViewModel
 
 // Tipos de contenido para que las listas lazy reutilicen slots de composición al hacer scroll.
 private const val CONTENT_TYPE_HEADER = "header"
-private const val CONTENT_TYPE_ENTRY = "entry"
+private const val CONTENT_TYPE_CARD = "card"
+private const val CONTENT_TYPE_ROW = "row"
 
 @Composable
 fun DictionaryScreen(viewModel: DictionaryViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    // Un solo estado de scroll para Tarjetas y Lista: sobrevive al cambio de modo.
+    val gridState = rememberLazyGridState()
 
     LaunchedEffect(state.syncMessage) {
         val msg = state.syncMessage ?: return@LaunchedEffect
@@ -100,14 +103,15 @@ fun DictionaryScreen(viewModel: DictionaryViewModel = koinViewModel()) {
                 onCategorySelected = viewModel::onCategorySelected,
                 onViewModeToggle = viewModel::onViewModeToggle,
                 onSyncTrigger = viewModel::triggerDeltaSync,
+                onEntryClick = viewModel::onEntryClick,
             )
         }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
-            state.isLoading -> DictionaryLoading()
-            state.viewMode == DictionaryViewMode.LIST -> DictionaryList(state = state, actions = actions)
-            else -> DictionaryGrid(state = state, actions = actions)
+        if (state.isLoading) {
+            DictionaryLoading()
+        } else {
+            DictionaryContent(state = state, actions = actions, gridState = gridState)
         }
 
         SnackbarHost(
@@ -133,6 +137,7 @@ private class DictionaryActions(
     val onCategorySelected: (WordCategory) -> Unit,
     val onViewModeToggle: () -> Unit,
     val onSyncTrigger: () -> Unit,
+    val onEntryClick: (String) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -147,44 +152,26 @@ private fun DictionaryLoading() {
     }
 }
 
+/**
+ * Tarjetas y Lista comparten un solo `LazyVerticalGrid`: al cambiar de modo solo cambian las columnas
+ * y el `LazyGridState` mantiene anclado el primer elemento visible por su key, así el scroll no
+ * vuelve al inicio.
+ */
 @Composable
-private fun DictionaryList(state: DictionaryUiState, actions: DictionaryActions) {
+private fun DictionaryContent(
+    state: DictionaryUiState,
+    actions: DictionaryActions,
+    gridState: LazyGridState,
+) {
     val emojiFont = LocalEmojiFontFamily.current
-    LazyColumn(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-        contentPadding = edgeToEdgeContentPadding(includeIme = true),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (state.showDashboard) {
-            item(key = "dashboard", contentType = CONTENT_TYPE_HEADER) {
-                DashboardSection(state.totalCount, state.categoryCounts)
-            }
+    val isList = state.viewMode == DictionaryViewMode.LIST
+    val columns =
+        remember(isList) {
+            if (isList) GridCells.Fixed(1) else GridCells.Adaptive(minSize = 280.dp)
         }
-        item(key = "search", contentType = CONTENT_TYPE_HEADER) {
-            SearchAndFilterRow(state = state, actions = actions)
-        }
-        item(key = "viewmode", contentType = CONTENT_TYPE_HEADER) {
-            ViewModeRow(state = state, actions = actions)
-        }
-        if (state.entries.isEmpty()) {
-            item(key = "empty", contentType = CONTENT_TYPE_HEADER) { EmptyStateView(query = state.query) }
-        } else {
-            stickyHeader(key = "header", contentType = CONTENT_TYPE_HEADER) { WordListHeader() }
-            items(state.entries, key = { it.id }, contentType = { CONTENT_TYPE_ENTRY }) { entry ->
-                WordListItem(entry = entry, emojiFont = emojiFont, modifier = Modifier.animateItem())
-            }
-        }
-    }
-}
-
-@Composable
-private fun DictionaryGrid(state: DictionaryUiState, actions: DictionaryActions) {
-    val emojiFont = LocalEmojiFontFamily.current
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 280.dp),
+        state = gridState,
+        columns = columns,
         modifier =
             Modifier
                 .fillMaxSize()
@@ -210,8 +197,33 @@ private fun DictionaryGrid(state: DictionaryUiState, actions: DictionaryActions)
                 EmptyStateView(query = state.query)
             }
         } else {
-            items(state.entries, key = { it.id }, contentType = { CONTENT_TYPE_ENTRY }) { entry ->
-                WordCard(entry = entry, emojiFont = emojiFont, modifier = Modifier.animateItem())
+            if (isList) {
+                stickyHeader(key = "header", contentType = CONTENT_TYPE_HEADER) { WordListHeader() }
+            }
+            items(
+                items = state.entries,
+                key = { it.id },
+                contentType = { if (isList) CONTENT_TYPE_ROW else CONTENT_TYPE_CARD },
+            ) { entry ->
+                val expanded = entry.id in state.expandedEntryIds
+                val onClick = { actions.onEntryClick(entry.id) }
+                if (isList) {
+                    WordListItem(
+                        entry = entry,
+                        emojiFont = emojiFont,
+                        expanded = expanded,
+                        onClick = onClick,
+                        modifier = Modifier.animateItem(),
+                    )
+                } else {
+                    WordCard(
+                        entry = entry,
+                        emojiFont = emojiFont,
+                        expanded = expanded,
+                        onClick = onClick,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
     }
